@@ -135,7 +135,7 @@ class AssistantWindowController: NSWindowController, NSTouchBarDelegate {
         self.appState = appState
         
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 520),
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 700),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false

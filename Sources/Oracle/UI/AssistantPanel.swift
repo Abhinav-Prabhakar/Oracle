@@ -43,10 +43,10 @@ struct AssistantPanel: View {
                         messages: appState.messages,
                         toolStatus: appState.toolExecutionStatus
                     )
-                    .frame(maxHeight: 320)
+                    .frame(maxHeight: 400)
                 }
                 
-                Spacer(minLength: 12)
+                Spacer(minLength: 4)
                 
                 // Tool confirmation
                 if let confirmation = appState.pendingToolConfirmation {
@@ -55,11 +55,11 @@ struct AssistantPanel: View {
                         .transition(.scale.combined(with: .opacity))
                 }
                 
-                Spacer(minLength: 12)
+                Spacer(minLength: 4)
                 
                 // Orb
                 OrbView(state: appState.assistantState)
-                    .frame(width: 200, height: 200)
+                    .frame(width: 140, height: 140)
                     .onTapGesture {
                         Task {
                             switch appState.assistantState {
@@ -79,11 +79,11 @@ struct AssistantPanel: View {
                 Text(statusText)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .padding(.top, 16)
-                    .padding(.bottom, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
             }
         }
-        .frame(width: 520, height: 520)
+        .frame(width: 600, height: 700)
         .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 60, x: 0, y: 30)
         // Luminous glass edge

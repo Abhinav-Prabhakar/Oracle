@@ -20,13 +20,7 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: NO
-    preBuildScripts:
-      - name: Copy Supertonic Resources
-        script: |
-          if [ -d "${SRCROOT}/Resources/supertonic" ]; then
-            mkdir -p "${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/supertonic"
-            cp -R "${SRCROOT}/Resources/supertonic/"* "${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/supertonic/"
-          fi
+
     dependencies:
       - package: KeyboardShortcuts
         product: KeyboardShortcuts

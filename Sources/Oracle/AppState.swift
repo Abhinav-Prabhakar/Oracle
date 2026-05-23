@@ -20,8 +20,7 @@ final class AppState {
     
     let settings = AppSettings()
     private let audioRecorder = AudioRecorder()
-    private let audioPlayer = AudioPlayerService()
-    private let tts = SupertonicTTS()
+    let audioPlayer = AudioPlayerService()
     private let llm = LLMService()
     private let toolExecutor = ToolExecutor()
     private var inactivityTimer: Timer?
@@ -387,25 +386,14 @@ final class AppState {
         logger.info("Starting speech synthesis")
 
         do {
-            let audioData: Data
-            switch settings.ttsMode {
-            case .supertonic:
-                audioData = try await tts.synthesize(
-                    text: text,
-                    voiceStyle: settings.selectedVoice,
-                    lang: "en",
-                    totalStep: settings.totalStep,
-                    speed: settings.speechSpeed
-                )
-            case .api:
-                audioData = try await ExternalTTSService.synthesize(
-                    text: text,
-                    provider: settings.ttsProvider,
-                    model: settings.ttsModel,
-                    voice: settings.ttsVoice,
-                    speed: settings.speechSpeed
-                )
-            }
+            let apiKey = (try? KeychainHelper.read(key: settings.ttsApiKeyIdentifier)) ?? ""
+            let audioData = try await ExternalTTSService.synthesize(
+                text: text,
+                baseURL: settings.ttsBaseURL,
+                apiKey: apiKey.isEmpty ? nil : apiKey,
+                voice: settings.ttsVoice,
+                speed: settings.speechSpeed
+            )
             try await audioPlayer.play(data: audioData)
             assistantState = .idle
             resetInactivityTimer()
@@ -434,25 +422,14 @@ final class AppState {
         defer { isPlayingVoiceDemo = false }
 
         do {
-            let audioData: Data
-            switch settings.ttsMode {
-            case .supertonic:
-                audioData = try await tts.synthesize(
-                    text: demoText,
-                    voiceStyle: settings.selectedVoice,
-                    lang: "en",
-                    totalStep: settings.totalStep,
-                    speed: settings.speechSpeed
-                )
-            case .api:
-                audioData = try await ExternalTTSService.synthesize(
-                    text: demoText,
-                    provider: settings.ttsProvider,
-                    model: settings.ttsModel,
-                    voice: settings.ttsVoice,
-                    speed: settings.speechSpeed
-                )
-            }
+            let apiKey = (try? KeychainHelper.read(key: settings.ttsApiKeyIdentifier)) ?? ""
+            let audioData = try await ExternalTTSService.synthesize(
+                text: demoText,
+                baseURL: settings.ttsBaseURL,
+                apiKey: apiKey.isEmpty ? nil : apiKey,
+                voice: settings.ttsVoice,
+                speed: settings.speechSpeed
+            )
             try await audioPlayer.play(data: audioData)
         } catch {
             logger.error("Voice demo failed: \(error.localizedDescription)")

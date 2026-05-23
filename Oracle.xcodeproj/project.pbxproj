@@ -33,7 +33,6 @@
 		F9F89344E67F44C7F76AE4E4 /* Provider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008AA860BA39E9D5BDF16C28 /* Provider.swift */; };
 		FA908F0A178CB9C19186C4EB /* MultipartBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2803A1103108A00A4FD3011C /* MultipartBuilder.swift */; };
 		FB6E084CAF7881AF0DDEEDF4 /* ExternalTTSService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED31A8658BE3E3E7FA71BA7 /* ExternalTTSService.swift */; };
-		FF1C53045BD9268689E00496 /* SupertonicTTS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8827A722CA5B37E8B15558 /* SupertonicTTS.swift */; };
 		FF647250DFEABD20B777FCD5 /* AssistantState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50C4816C78CEB75AF188A729 /* AssistantState.swift */; };
 /* End PBXBuildFile section */
 
@@ -42,7 +41,6 @@
 		0492DBE68BD56AC5A2251939 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		0A724B756871A0DE53259A7C /* Conversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
 		2803A1103108A00A4FD3011C /* MultipartBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipartBuilder.swift; sourceTree = "<group>"; };
-		2D8827A722CA5B37E8B15558 /* SupertonicTTS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupertonicTTS.swift; sourceTree = "<group>"; };
 		2E2AF3EC43670425A01AF88A /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
 		35249DFDDE66E5CCE6FA617A /* ConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationView.swift; sourceTree = "<group>"; };
 		3B8D4BA5A42E953BA62ABB9B /* VisualEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffects.swift; sourceTree = "<group>"; };
@@ -108,7 +106,6 @@
 				2E2AF3EC43670425A01AF88A /* HotkeyManager.swift */,
 				C106831E22C6DD06266F7BD5 /* LLMService.swift */,
 				754A1A5A5C4A85A90C3432F5 /* SpeechRecognitionService.swift */,
-				2D8827A722CA5B37E8B15558 /* SupertonicTTS.swift */,
 				82296B79702040176054F9E5 /* ToolExecutor.swift */,
 			);
 			path = Services;
@@ -179,7 +176,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 01AC4681418782C9779F061C /* Build configuration list for PBXNativeTarget "Oracle" */;
 			buildPhases = (
-				6EE50F5F47F7664F4372CA90 /* Copy Supertonic Resources */,
 				29A23BBF5B1285908317617C /* Sources */,
 				6E652C767683F664B364316F /* Frameworks */,
 			);
@@ -228,27 +224,6 @@
 		};
 /* End PBXProject section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		6EE50F5F47F7664F4372CA90 /* Copy Supertonic Resources */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Copy Supertonic Resources";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if [ -d \"${SRCROOT}/Resources/supertonic\" ]; then\n  mkdir -p \"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/supertonic\"\n  cp -R \"${SRCROOT}/Resources/supertonic/\"* \"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/supertonic/\"\nfi\n";
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		29A23BBF5B1285908317617C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -274,7 +249,6 @@
 				F9F89344E67F44C7F76AE4E4 /* Provider.swift in Sources */,
 				2AE694ECE14A72045E71E86F /* SettingsView.swift in Sources */,
 				43083DCB163A4919AD188BDE /* SpeechRecognitionService.swift in Sources */,
-				FF1C53045BD9268689E00496 /* SupertonicTTS.swift in Sources */,
 				2BA3AA17C4FB92BF5EC4D845 /* ToolCallView.swift in Sources */,
 				495336A9EEB9D17690DEA9DE /* ToolConfirmationView.swift in Sources */,
 				68E6DE4113669088D5B55085 /* ToolDefinition.swift in Sources */,

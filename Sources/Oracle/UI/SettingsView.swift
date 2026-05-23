@@ -9,137 +9,96 @@ struct SettingsView: View {
     @State private var editingProvider: Provider?
     @State private var editingModel: AIModel?
     
-    private let supertonicVoices = [
-        ("M1", "M1 — Lively, upbeat"),
-        ("M2", "M2 — Deep, robust"),
-        ("M3", "M3 — Polished, authoritative"),
-        ("M4", "M4 — Soft, neutral"),
-        ("M5", "M5 — Warm, soft-spoken"),
-        ("F1", "F1 — Calm, steady (Default)"),
-        ("F2", "F2 — Bright, cheerful"),
-        ("F3", "F3 — Clear, professional"),
-        ("F4", "F4 — Crisp, confident"),
-        ("F5", "F5 — Kind, gentle")
-    ]
-
-    private let apiVoices = [
-        ("alloy", "Alloy — Versatile"),
-        ("echo", "Echo — Deep"),
-        ("fable", "Fable — Warm"),
-        ("onyx", "Onyx — Authoritative"),
-        ("nova", "Nova — Bright"),
-        ("shimmer", "Shimmer — Cheerful")
-    ]
+    @State private var ttsApiKey: String = ""
+    @State private var showingVoiceSelector = false
+    @State private var loadedVoices: [TTSVoice] = []
+    @State private var isLoadingVoices = false
     
     var body: some View {
         @Bindable var settings = appState.settings
         
         Form {
             Section {
-                Picker("TTS Mode", selection: $settings.ttsMode) {
-                    ForEach(TTSMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
+                HStack(spacing: 8) {
+                    TextField("API Base URL", text: $settings.ttsBaseURL)
+                        .textFieldStyle(.roundedBorder)
+                        .onChange(of: settings.ttsBaseURL) { _, newValue in
+                            settings.save()
+                            loadVoicesList(baseURL: newValue)
+                        }
+                    
+                    if isLoadingVoices {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Button {
+                            loadVoicesList(baseURL: settings.ttsBaseURL)
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Refresh voices from API")
                     }
                 }
-                .pickerStyle(.menu)
 
-                if settings.ttsMode == .supertonic {
-                    HStack {
-                        Text("Voice")
-                        Spacer()
-                        Picker("", selection: $settings.selectedVoice) {
-                            ForEach(supertonicVoices, id: \.0) { voice in
-                                Text(voice.1).tag(voice.0)
-                            }
+                SecureField("API Key (Optional)", text: $ttsApiKey)
+                    .textFieldStyle(.roundedBorder)
+                    .onChange(of: ttsApiKey) { _, newValue in
+                        try? KeychainHelper.save(key: settings.ttsApiKeyIdentifier, value: newValue)
+                    }
+
+                HStack {
+                    Text("Voice")
+                    Spacer()
+                    
+                    let activeList = loadedVoices.isEmpty ? ExternalTTSService.fallbackVoices : loadedVoices
+                    let currentVoice = activeList.first(where: { $0.shortName == settings.ttsVoice })
+                    let flag = currentVoice?.flag ?? "🌐"
+                    
+                    Button {
+                        showingVoiceSelector = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(flag)
+                                .font(.system(size: 16))
+                            Text(settings.ttsVoice)
+                                .font(.system(size: 13, weight: .medium))
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10))
+                                .foregroundStyle(.secondary)
                         }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .frame(maxWidth: 250)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06)))
+                    }
+                    .buttonStyle(.plain)
+                }
 
-                        Button {
-                            if appState.isPlayingVoiceDemo {
-                                appState.stopVoiceDemo()
-                            } else {
-                                Task { await appState.demoVoice() }
-                            }
-                        } label: {
-                            Image(systemName: appState.isPlayingVoiceDemo ? "pause.fill" : "play.fill")
+                HStack {
+                    Text("Speed")
+                    Slider(value: $settings.speechSpeed, in: 0.25...4.0, step: 0.05)
+                        .onChange(of: settings.speechSpeed) { _, _ in
+                            settings.save()
                         }
-                        .buttonStyle(.borderless)
-                    }
-
-                    Picker("Quality Steps", selection: $settings.totalStep) {
-                        Text("Fast (4)").tag(4)
-                        Text("Balanced (8)").tag(8)
-                        Text("High (10)").tag(10)
-                        Text("Ultra (15)").tag(15)
-                    }
-                    .pickerStyle(.menu)
-
-                    HStack {
-                        Text("Speed")
-                        Slider(value: $settings.speechSpeed, in: 0.8...2.5, step: 0.05)
-                        Text(String(format: "%.2fx", settings.speechSpeed))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 40)
-                    }
-                } else {
-                    Picker("TTS Provider", selection: $settings.ttsProviderId) {
-                        Text("None").tag(Optional<UUID>.none)
-                        ForEach(settings.providers) { provider in
-                            Text(provider.name).tag(Optional(provider.id))
-                        }
-                    }
-                    .pickerStyle(.menu)
-
-                    TextField("TTS Model ID", text: $settings.ttsModel)
-                        .textFieldStyle(.roundedBorder)
-
-                    HStack {
-                        Text("Voice")
-                        Spacer()
-                        Picker("", selection: $settings.ttsVoice) {
-                            ForEach(apiVoices, id: \.0) { voice in
-                                Text(voice.1).tag(voice.0)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .frame(maxWidth: 250)
-
-                        Button {
-                            if appState.isPlayingVoiceDemo {
-                                appState.stopVoiceDemo()
-                            } else {
-                                Task { await appState.demoVoice() }
-                            }
-                        } label: {
-                            Image(systemName: appState.isPlayingVoiceDemo ? "pause.fill" : "play.fill")
-                        }
-                        .buttonStyle(.borderless)
-                    }
-
-                    HStack {
-                        Text("Speed")
-                        Slider(value: $settings.speechSpeed, in: 0.25...4.0, step: 0.05)
-                        Text(String(format: "%.2fx", settings.speechSpeed))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 40)
-                    }
+                    Text(String(format: "%.2fx", settings.speechSpeed))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40)
                 }
 
                 HStack {
                     Text("Timeout")
                     Slider(value: $settings.inactivityTimeout, in: 10...120, step: 5)
+                        .onChange(of: settings.inactivityTimeout) { _, _ in
+                            settings.save()
+                        }
                     Text("\(Int(settings.inactivityTimeout))s")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(width: 40)
                 }
             } header: {
-                Text("Text-to-Speech")
+                Text("Text-to-Speech (openai-edge-tts)")
             }
             
             Section {
@@ -219,6 +178,16 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 500, minHeight: 500)
+        .onAppear {
+            ttsApiKey = (try? KeychainHelper.read(key: settings.ttsApiKeyIdentifier)) ?? ""
+            loadVoicesList(baseURL: settings.ttsBaseURL)
+        }
+        .sheet(isPresented: $showingVoiceSelector) {
+            VoiceSelectorSheet(
+                voices: loadedVoices.isEmpty ? ExternalTTSService.fallbackVoices : loadedVoices,
+                selectedVoice: $settings.ttsVoice
+            )
+        }
         .sheet(item: $editingProvider) { provider in
             ProviderEditor(provider: provider) { updated in
                 if let index = settings.providers.firstIndex(where: { $0.id == updated.id }) {
@@ -269,6 +238,25 @@ struct SettingsView: View {
                 }
                 settings.save()
                 showingAddModel = false
+            }
+        }
+    }
+    
+    private func loadVoicesList(baseURL: String) {
+        isLoadingVoices = true
+        
+        Task {
+            do {
+                let voices = try await ExternalTTSService.fetchVoices(baseURL: baseURL)
+                await MainActor.run {
+                    self.loadedVoices = voices
+                    self.isLoadingVoices = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.loadedVoices = ExternalTTSService.fallbackVoices
+                    self.isLoadingVoices = false
+                }
             }
         }
     }
@@ -452,4 +440,211 @@ struct ShortcutRecorderView: NSViewRepresentable {
     }
     
     func updateNSView(_ nsView: KeyboardShortcuts.RecorderCocoa, context: Context) {}
+}
+
+struct VoiceSelectorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
+    let voices: [TTSVoice]
+    @Binding var selectedVoice: String
+    
+    @State private var searchQuery = ""
+    @State private var genderFilter = "All"
+    @State private var playingVoice: String? = nil
+    
+    private let genders = ["All", "Female", "Male"]
+    
+    var filteredVoices: [TTSVoice] {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return voices.filter { voice in
+            if genderFilter != "All" && voice.gender.lowercased() != genderFilter.lowercased() {
+                return false
+            }
+            if query.isEmpty { return true }
+            return voice.shortName.lowercased().contains(query) ||
+                   voice.localizedLanguage.lowercased().contains(query) ||
+                   voice.localizedCountry.lowercased().contains(query) ||
+                   voice.gender.lowercased().contains(query)
+        }
+    }
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header
+            HStack {
+                Text("TTS voice")
+                    .font(.system(size: 16, weight: .bold))
+                Spacer()
+                Button("Done") {
+                    appState.audioPlayer.stop()
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+            .padding()
+            .background(Color.black.opacity(0.15))
+            
+            // Search Bar & Gender Picker
+            VStack(spacing: 8) {
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    TextField("Filter by name, language, gender…", text: $searchQuery)
+                        .textFieldStyle(.plain)
+                    if !searchQuery.isEmpty {
+                        Button {
+                            searchQuery = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.08)))
+                
+                Picker("", selection: $genderFilter) {
+                    ForEach(genders, id: \.self) { g in
+                        Text(g).tag(g)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+            .padding()
+            
+            Divider()
+            
+            // Scrollable List
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if filteredVoices.isEmpty {
+                        VStack(spacing: 12) {
+                            Image(systemName: "waveform.badge.exclamationmark")
+                                .font(.system(size: 32))
+                                .foregroundStyle(.secondary)
+                            Text("No Voices Found")
+                                .font(.headline)
+                            Text("Try adjusting your search query or gender filter.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding(.vertical, 40)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        ForEach(filteredVoices) { voice in
+                            VoiceItemRow(
+                                voice: voice,
+                                isSelected: selectedVoice == voice.shortName,
+                                isPlaying: playingVoice == voice.shortName,
+                                onSelect: {
+                                    selectedVoice = voice.shortName
+                                    appState.settings.save()
+                                },
+                                onPlayPreview: {
+                                    playPreview(for: voice)
+                                }
+                            )
+                            Divider()
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: 400)
+        }
+        .frame(width: 450, height: 500)
+        .onDisappear {
+            appState.audioPlayer.stop()
+        }
+    }
+    
+    private func playPreview(for voice: TTSVoice) {
+        if playingVoice == voice.shortName {
+            appState.audioPlayer.stop()
+            playingVoice = nil
+            return
+        }
+        
+        playingVoice = voice.shortName
+        Task {
+            do {
+                let demoText = "Hello! This is a test of the \(voice.localizedLanguage) voice."
+                let apiKey = (try? KeychainHelper.read(key: appState.settings.ttsApiKeyIdentifier)) ?? ""
+                let audioData = try await ExternalTTSService.synthesize(
+                    text: demoText,
+                    baseURL: appState.settings.ttsBaseURL,
+                    apiKey: apiKey.isEmpty ? nil : apiKey,
+                    voice: voice.shortName,
+                    speed: appState.settings.speechSpeed
+                )
+                try await appState.audioPlayer.play(data: audioData)
+            } catch {
+                appState.showError(title: "Preview Error", message: error.localizedDescription)
+            }
+            await MainActor.run {
+                if playingVoice == voice.shortName {
+                    playingVoice = nil
+                }
+            }
+        }
+    }
+}
+
+struct VoiceItemRow: View {
+    let voice: TTSVoice
+    let isSelected: Bool
+    let isPlaying: Bool
+    let onSelect: () -> Void
+    let onPlayPreview: () -> Void
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Flag
+            Text(voice.flag)
+                .font(.system(size: 24))
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color.white.opacity(0.05)))
+            
+            // Description
+            VStack(alignment: .leading, spacing: 2) {
+                Text(voice.shortName)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(isSelected ? Color.accentColor : .primary)
+                Text(voice.description)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            
+            Spacer()
+            
+            // Test Button
+            Button {
+                onPlayPreview()
+            } label: {
+                Image(systemName: isPlaying ? "stop.fill" : "play.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.primary)
+                    .frame(width: 24, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            
+            // Select Indicator
+            if isSelected {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(Color.accentColor)
+                    .font(.system(size: 16))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .background(isSelected ? Color.accentColor.opacity(0.06) : Color.clear)
+        .onTapGesture {
+            onSelect()
+        }
+    }
 }

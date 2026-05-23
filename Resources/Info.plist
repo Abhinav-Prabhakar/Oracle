@@ -28,5 +28,10 @@
     <string>Oracle uses AppleScript to control apps and perform tasks on your Mac.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Oracle uses speech recognition to transcribe your voice commands. When using macOS Default, audio is processed on-device.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
 </dict>
 </plist>

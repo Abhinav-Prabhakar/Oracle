@@ -37,45 +37,6 @@ if ! command -v git-lfs &> /dev/null; then
 fi
 git lfs install 2>/dev/null || true
 
-# Clone Supertonic code
-echo ""
-echo "Cloning Supertonic..."
-if [ ! -d "$SUPERTONIC_DIR" ]; then
-    git clone https://github.com/supertone-inc/supertonic.git "$SUPERTONIC_DIR"
-else
-    echo "Supertonic already cloned."
-fi
-
-# Clone Supertonic assets (ONNX models + voice styles)
-echo ""
-echo "Downloading Supertonic ONNX models and voice styles..."
-echo "(This may take a few minutes, models are ~100MB)"
-cd "$SUPERTONIC_DIR"
-if [ ! -d "assets" ]; then
-    git clone https://huggingface.co/Supertone/supertonic-3 assets
-else
-    echo "Assets already downloaded."
-fi
-
-# Build Supertonic Swift executable
-echo ""
-echo "Building Supertonic executable..."
-cd "$SUPERTONIC_DIR/swift"
-swift build -c release
-
-echo ""
-echo "Supertonic built successfully at:"
-echo "  $SUPERTONIC_DIR/swift/.build/release/example_onnx"
-
-# Copy Supertonic resources into project Resources for bundling
-echo ""
-echo "Copying Supertonic resources into project Resources..."
-mkdir -p "$PROJECT_DIR/Resources/supertonic"
-cp "$SUPERTONIC_DIR/swift/.build/release/example_onnx" "$PROJECT_DIR/Resources/supertonic/"
-cp -R "$SUPERTONIC_DIR/assets" "$PROJECT_DIR/Resources/supertonic/"
-echo "Resources copied to:"
-echo "  $PROJECT_DIR/Resources/supertonic/"
-
 # Generate Xcode project
 echo ""
 echo "Generating Xcode project..."
@@ -101,5 +62,6 @@ echo "1. Open Oracle.xcodeproj in Xcode"
 echo "2. Select your team for code signing (or run ./sign-local.sh later)"
 echo "3. Build and run (Cmd+R)"
 echo "4. Add your LLM API keys in Oracle Settings"
-echo "5. Press Cmd+Shift+Space to activate Oracle"
+echo "5. Configure your self-hosted openai-edge-tts API in Settings"
+echo "6. Press Cmd+Shift+Space to activate Oracle"
 echo ""
