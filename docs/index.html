@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oracle: a menu-bar voice assistant for macOS</title>
+<meta name="description" content="Native macOS voice assistant. Press Cmd+Shift+Space and talk; Oracle uses your own model provider, 13 tools and keys stored in Keychain.">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Oracle: a menu-bar voice assistant for macOS">
+<meta property="og:description" content="Press Cmd+Shift+Space and talk. Your model, 13 tools, keys in Keychain.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#161c1a">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<style>
+:root {
+  --p-bg: #161c1a; --p-surface: #1f2725; --p-ink: #e3e2da; --p-muted: #8e948d;
+  --p-accent: #9fc7b8; --p-accent-ink: #161c1a; --p-action: #9fc7b8; --p-action-ink: #161c1a;
+  --p-inv-bg: #e3e2da; --p-inv-surface: #d3d2cb; --p-inv-ink: #161c1a; --p-inv-muted: #555a55;
+  --p-inv-accent: #161c1a; --p-inv-accent-ink: #e3e2da; --p-inv-action: #161c1a; --p-inv-action-ink: #e3e2da;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<style>
+/* hero art lit ground (collage frame treatment) */
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hero__art > .frame__fx { position: absolute; inset: 0; pointer-events: none; }
+.hero__proof { font-size: var(--t-small); color: var(--muted); }
+/* Oracle app-frame mock (inside the hero visual): conversation left, orb right */
+.orc { background: #14171a; color: #ece9df; border: 1px solid rgb(255 255 255 / .12); border-radius: 12px;
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / .55); font-size: 13px; overflow: hidden; }
+.orc__bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid rgb(255 255 255 / .08); }
+.orc__dots { display: flex; gap: 6px; } .orc__dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a3f45; }
+.orc__name { font-weight: 500; }
+.orc__pill { margin-left: auto; font: 500 11px var(--font-mono); padding: 3px 9px; border-radius: 999px;
+  background: #6e3418; color: #ffd9bd; margin-right: var(--ly-cut-room, 48px); white-space: nowrap; }
+.orc[data-state="thinking"] .orc__pill, .orc[data-state="working"] .orc__pill { background: #27423a; color: #bfe3d4; }
+.orc[data-state="speaking"] .orc__pill { background: #6e4d14; color: #ffe3ae; }
+.orc__switch { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid rgb(255 255 255 / .08); flex-wrap: wrap; padding-right: calc(var(--ly-cut-room, 48px) + 14px); }
+.orc__switch button { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .14);
+  background: transparent; color: #aab0b8; font: 500 12px var(--font-mono); cursor: pointer; }
+.orc__switch button[aria-pressed="true"] { background: #ece9df; color: #14171a; border-color: #ece9df; }
+.orc__switch button:focus-visible { outline: 2px solid #9fc7b8; outline-offset: 2px; }
+.orc__panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+.orc__pane { min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.orc__pane--open { border-left: 1px solid rgb(255 255 255 / .08); align-items: center; text-align: center; padding-right: calc(var(--ly-cut-room, 48px) + 16px); }
+.orc__bubble { max-width: 92%; padding: 8px 11px; border-radius: 11px; line-height: 1.45; }
+.orc__bubble--me { align-self: flex-end; background: #2b3036; border-bottom-right-radius: 4px; }
+.orc__bubble--bot { align-self: flex-start; background: #1d2126; border: 1px solid rgb(255 255 255 / .07); border-bottom-left-radius: 4px; }
+.orc__tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+  background: #14171a; border: 1px solid rgb(255 255 255 / .09); }
+.orc__tool svg { flex: none; color: #ffd98a; }
+.orc__tool code { font: 11.5px var(--font-mono); color: #ece9df; }
+.orc__chip { margin-left: auto; font: 500 11px var(--font-mono); color: #9fc7b8; white-space: nowrap; }
+.orc[data-state="listening"] .orc__chip, .orc[data-state="thinking"] .orc__chip { color: #c9cdd2; }
+.orc__conf { align-self: stretch; padding: 10px 2px 2px; border-top: 1px solid rgb(255 255 255 / .14); }
+.orc__conf code { font: 11.5px var(--font-mono); color: #ffb37a; }
+.orc__conf p { margin: 6px 0 10px; color: #c9cdd2; font-size: 12px; line-height: 1.45; }
+.orc__conf-btns { display: flex; gap: 8px; }
+.orc__conf-btns span { padding: 6px 13px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); font-size: 12px; }
+.orc__conf-btns .is-allow { background: #9fc7b8; color: #14171a; border-color: #9fc7b8; font-weight: 500; }
+.orc__orb { width: 118px; height: 118px; border-radius: 50%; margin-top: 8px;
+  background: radial-gradient(circle at 35% 32%, #ffb37a, #f06423 46%, #8a2f0e 78%, #571d08);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .10), 0 10px 30px -8px rgb(240 100 35 / .55); }
+.orc[data-state="thinking"] .orc__orb, .orc[data-state="working"] .orc__orb { background: radial-gradient(circle at 35% 32%, #cfe8da, #7fae9c 50%, #33544a 82%); }
+.orc[data-state="speaking"] .orc__orb { background: radial-gradient(circle at 35% 32%, #ffd98a, #e89b2a 48%, #8a5410 80%); }
+.orc__status { font-size: 16px; font-weight: 500; }
+.orc__bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 18px; }
+.orc__bars i { width: 4px; border-radius: 2px; background: #ffb37a; }
+.orc__bars i:nth-child(1) { height: 8px; } .orc__bars i:nth-child(2) { height: 16px; } .orc__bars i:nth-child(3) { height: 11px; }
+.orc__bars i:nth-child(4) { height: 18px; } .orc__bars i:nth-child(5) { height: 9px; } .orc__bars i:nth-child(6) { height: 14px; }
+.orc[data-state="thinking"] .orc__bars i, .orc[data-state="working"] .orc__bars i { background: #9fc7b8; height: 6px; }
+.orc[data-state="speaking"] .orc__bars i { background: #ffd98a; }
+.orc[data-state="speaking"] .orc__bars i:nth-child(1) { height: 15px; } .orc[data-state="speaking"] .orc__bars i:nth-child(2) { height: 9px; }
+.orc[data-state="speaking"] .orc__bars i:nth-child(3) { height: 17px; } .orc[data-state="speaking"] .orc__bars i:nth-child(4) { height: 12px; }
+.orc[data-state="speaking"] .orc__bars i:nth-child(5) { height: 16px; } .orc[data-state="speaking"] .orc__bars i:nth-child(6) { height: 10px; }
+.orc__transcript { color: #c9cdd2; font-size: 12.5px; line-height: 1.5; max-width: 26ch; }
+.orc__keys { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 10px; }
+.orc__keys .k { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 7px;
+  background: #1d2126; border: 1px solid rgb(255 255 255 / .14); border-bottom-width: 3px; font-size: 13px; color: #ece9df; }
+.orc__keys svg { color: #aab0b8; margin-left: 6px; }
+.orc__type { display: flex; align-items: center; gap: 10px; margin: 0 16px 16px; padding: 10px 12px; border-radius: 10px;
+  background: #1d2126; border: 1px solid rgb(255 255 255 / .09); color: #8b9097; padding-right: calc(var(--ly-cut-room, 48px) + 12px); }
+.orc__type svg { margin-left: auto; flex: none; }
+@media (max-width: 1279px) { .orc__orb { width: 84px; height: 84px; } .orc__pane { padding: 12px; } }
+@media (max-width: 639px) { .orc__panes { grid-template-columns: minmax(0, 1fr); } .orc__pane--list { display: none; } .orc__pane--open { border-left: 0; } }
+/* tools diagram + phone fallback */
+.grid.tool-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 48px; padding: 0;
+  border-radius: var(--r-lg); background: radial-gradient(80% 90% at 20% 0%, color-mix(in oklab, var(--surface) 70%, var(--p-accent)), var(--surface)); }
+.tool { min-height: 96px; }
+.grid.tool-grid > * { grid-column: auto; }
+.grid.tool-grid > *:last-child { grid-column: 1 / -1; }
+.tool { display: flex; align-items: center; gap: 10px; min-height: 96px; padding: 12px 14px;
+  background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: var(--r-lg); color: var(--ink); }
+.tool svg { flex: none; color: var(--p-accent); }
+.tool .t-name { font: 11.5px var(--font-mono); overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .grid.tool-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 639px) { .grid.tool-grid { grid-template-columns: repeat(2, 1fr); margin-top: 32px; } #tools { padding-top: calc(var(--padt) + 24px); } }
+/* settings fragment */
+.setcard { background: #14171a; color: #ece9df; border: 1px solid rgb(255 255 255 / .12); border-radius: 12px; overflow: hidden; font-size: 13px; }
+.setcard__bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid rgb(255 255 255 / .08); font-weight: 500; }
+.setcard__row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgb(255 255 255 / .07); }
+.setcard__row:last-child { border-bottom: 0; }
+.setcard__lab { color: #8b9097; font-size: 12px; width: 104px; flex: none; }
+.setcard__val { font-weight: 500; }
+.setcard__val code { font: 12px var(--font-mono); color: #c9cdd2; font-weight: 400; }
+.setcard__row svg { margin-left: auto; flex: none; color: #9fc7b8; }
+.setcard__base { opacity: 0; transition: opacity .18s ease; }
+.setcard__row:hover .setcard__base, .setcard__row:focus-within .setcard__base, .setcard__row:focus .setcard__base { opacity: 1; }
+@media (hover: none) { .setcard__base { opacity: 1; } }
+.setcard__seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.setcard__seg span { padding: 5px 10px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .14); font-size: 12px; color: #aab0b8; }
+.setcard__seg .is-on { background: #ece9df; color: #14171a; border-color: #ece9df; font-weight: 500; }
+.orbprev { width: 40px; height: 40px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 32%, #ffb37a, #f06423 46%, #8a2f0e 78%, #571d08); }
+.setcard[data-theme="teal"] .orbprev { background: radial-gradient(circle at 35% 32%, #a8e6d5, #2e8f76 50%, #14503f 82%); }
+.setcard[data-theme="slate"] .orbprev { background: radial-gradient(circle at 35% 32%, #d4dbe8, #7d8aa5 50%, #3c465c 82%); }
+.swatches { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.swatches button { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #ece9df; background: transparent;
+  color: inherit; font: 500 13px var(--font-text); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.swatches button[aria-pressed="true"] { background: #ece9df; color: #14171a; }
+.swatches button:focus-visible { outline: 2px solid #9fc7b8; outline-offset: 2px; }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+.sd-ember { background: radial-gradient(circle at 35% 32%, #ffb37a, #f06423 60%, #8a2f0e); }
+.sd-teal { background: radial-gradient(circle at 35% 32%, #a8e6d5, #2e8f76 60%, #14503f); }
+.sd-slate { background: radial-gradient(circle at 35% 32%, #d4dbe8, #7d8aa5 60%, #3c465c); }
+.fact-lines { display: flex; flex-direction: column; gap: 20px; margin-top: 32px; }
+.fact-lines li { display: flex; gap: 14px; align-items: flex-start; font-size: 16px; line-height: 1.55; }
+.fact-lines svg { flex: none; margin-top: 2px; color: var(--p-accent); }
+/* privacy history card */
+.hist { background: #14171a; color: #ece9df; border: 1px solid rgb(255 255 255 / .12); border-radius: 12px; overflow: hidden; font-size: 13px; margin: 0; }
+.hist__bar { padding: 12px 16px; border-bottom: 1px solid rgb(255 255 255 / .08); font-weight: 500; display: flex; justify-content: space-between; }
+.hist__row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgb(255 255 255 / .07); }
+.hist__row:last-child { border-bottom: 0; }
+.hist__row code { font: 11.5px var(--font-mono); color: #9fc7b8; }
+.hist__when { color: #8b9097; font-size: 12px; white-space: nowrap; }
+/* install steps */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 48px; }
+.step { padding: 24px; background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: var(--r-lg); }
+.step .n { font: 500 13px var(--font-mono); color: var(--p-accent); }
+.step h3 { font-size: var(--t-card); font-weight: 500; margin: 12px 0 16px; }
+.step code { display: block; font: 12px/1.7 var(--font-mono); color: var(--ink); word-break: break-all; }
+@media (max-width: 1023px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 639px) { .steps { grid-template-columns: 1fr; } }
+.keys { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 32px; font-size: 16px; }
+.keycap { display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 8px;
+  background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  border-bottom-width: 3px; font: 500 15px var(--font-text); }
+/* gate fixes: filled screens, consistent air, tap targets, focus rings */
+.close__word { line-height: 1.05; padding-top: .18em; }
+button.loop-pause:focus-visible { outline: 3px solid #161c1a; outline-offset: 3px; box-shadow: 0 0 0 6px #e3e2da, 0 0 0 9px #161c1a; }
+.frame__fx button.loop-pause:focus-visible { outline: 3px solid #161c1a; outline-offset: 3px; box-shadow: 0 0 0 6px #e3e2da, 0 0 0 9px #161c1a; }
+#privacy .grid, #settings .grid { align-items: stretch; }
+#privacy .span-5, #settings .span-5 { display: flex; flex-direction: column; }
+#privacy .fact-lines, #settings .fact-lines { flex: 1; justify-content: space-between; }
+.hist { height: 100%; display: flex; flex-direction: column; }
+.hist > div { display: flex; flex-direction: column; flex: 1; }
+.hist__row { flex: 1; align-items: center; }
+.setcard { height: 100%; display: flex; flex-direction: column; }
+.setcard__row { flex: 1; align-items: center; }
+.step { display: flex; flex-direction: column; padding-left: 24px; }
+.step svg { color: var(--p-accent); margin-bottom: 16px; }
+.keys { margin-top: 48px; }
+.term { margin-top: 24px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between;
+  padding-top: 8px; font-size: 13px; }
+.term code { font: 13px/1.5 var(--font-mono); display: block; }
+.term .t-dim { color: var(--muted); } .term .t-ok { color: var(--p-accent); }
+@media (max-width: 639px) { .term { min-height: 300px; } }
+@media (prefers-reduced-motion: reduce) { .setcard__base { opacity: 1; } }
+#privacy .grid, #settings .grid { flex: 1; align-content: stretch; }
+@media (max-width: 639px) {
+  .closing__links .footer__col ul li a, .closing__links a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .fact-lines { gap: 28px; }
+  .setcard__row { padding: 18px 16px; }
+  .hist__row { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<!-- type: software | deal: hero collage adapted into an app-frame (conversation left, orb right in the collage window; small card dropped for the confirmation card), nav nav-centre, close close-word, footer footer-dark, rhythm surface-pairs, buttons pill, mark dots, grounds plain (hero art lit sand) | palette green-black-bone (near-black ground and muted green accent, the dark room a menu-bar panel sits in) | pairing instrument | effect grain-gradient in the hero art frame | moments: iris-opens in Settings -->
+<!-- Voice: technical-dry (copy-registers.md 2). Pairs: exact, plain nouns; sure, not loud. Person: "you" for what the buyer gets. Sentences 8 to 16 words. Humour: none. House words: hotkey, panel, tools, provider, Keychain. Never: virtue words, a pun, a strip of claims. -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Oracle</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#tools">Tools <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Oracle</p>
+              <a href="#tools">Web tools<span>Search, fetch, weather</span></a>
+              <a href="#settings">Settings<span>Provider, voice, keys</span></a>
+              <a href="#install">Build guide<span>Clone, build, run</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#settings">Settings</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy">Privacy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#install">Install</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/Abhinav-Prabhakar/Oracle">GitHub</a>
+      <a class="btn btn--primary" href="#install">Read the build guide<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Voice assistant for macOS, in your menu bar</h1>
+        <p class="hero__lead">Press Cmd+Shift+Space and talk. Oracle hears you, asks your model, runs a tool if needed and speaks the answer. macOS 15 or later.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#install">Read the build guide<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/Abhinav-Prabhakar/Oracle">View on GitHub</a></div>
+        <p class="hero__proof">13 tools · Streaming answers · Keys in Keychain</p>
+      </div>
+      <div class="hero__art span-6 start-7">
+        <div class="frame__fx" data-fx="grain-gradient" data-fx-seed="7" data-fx-params='{"drift":0,"grainMotion":0}' aria-hidden="true"></div>
+        <div class="ly-piece ly-piece--main orc ui" data-state="listening" id="orc-mock" role="group" aria-label="Oracle panel: listening to a weather question">
+          <div class="orc__bar"><span class="orc__dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="orc__name">Oracle</span><span class="orc__pill" id="orc-pill">Listening&hellip;</span></div>
+          <div class="orc__switch" role="group" aria-label="Panel state">
+            <button type="button" data-orc-state="listening" aria-pressed="true">Listening</button>
+            <button type="button" data-orc-state="thinking" aria-pressed="false">Thinking</button>
+            <button type="button" data-orc-state="working" aria-pressed="false">Working</button>
+            <button type="button" data-orc-state="speaking" aria-pressed="false">Speaking</button>
+          </div>
+          <div class="orc__panes">
+            <div class="orc__pane orc__pane--list" aria-hidden="true">
+              <div class="orc__bubble orc__bubble--me">What&rsquo;s the weather in Tokyo?</div>
+              <div class="orc__bubble orc__bubble--bot">Tokyo is 21&deg;C, light rain.
+                <span class="orc__tool"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="8" r="3.2"/><path d="M14.5 11.5a4.4 4.4 0 1 1-7 6.2"/><path d="M8 15.5h.01M11 17.5h.01M8.5 20h.01"/></svg><code>get_weather</code><span class="orc__chip" id="orc-chip">waiting</span></span>
+              </div>
+              <div class="orc__conf">
+                <code>$ rm -rf build/</code>
+                <p>Delete this folder? Oracle asks before destructive commands.</p>
+                <div class="orc__conf-btns"><span class="is-allow">Allow</span><span>Dismiss</span></div>
+              </div>
+              <div class="orc__bubble orc__bubble--me">And tomorrow?</div>
+              <div class="orc__bubble orc__bubble--bot">Dry, 19&deg;C.</div>
+            </div>
+            <div class="orc__pane orc__pane--open">
+              <span class="orc__orb" aria-hidden="true"></span>
+              <span class="orc__status" id="orc-status" aria-live="polite">Listening&hellip;</span>
+              <span class="orc__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <p class="orc__transcript" aria-hidden="true">&ldquo;What&rsquo;s the weather in Tokyo?&rdquo;</p>
+              <div class="orc__keys" aria-hidden="true"><span class="k">&#8984;</span><span class="k">&#8679;</span><span class="k">Space</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+            </div>
+          </div>
+          <div class="orc__type" aria-hidden="true"><span>Type a message&hellip;</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="tools" style="--h: 1; --hm: 1" aria-labelledby="tools-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="tools-h">13 tools Oracle can run</h2></div>
+      <div class="grid tool-grid" aria-label="All 13 tools">
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="t-name">web_search</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg><span class="t-name">fetch_url</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="8" r="3.2"/><path d="M14.5 11.5a4.4 4.4 0 1 1-7 6.2"/><path d="M8 15.5h.01M11 17.5h.01M8.5 20h.01"/></svg><span class="t-name">get_weather</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></svg><span class="t-name">get_datetime</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M12 13v4M10 15.5h4"/></svg><span class="t-name">open_application</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span class="t-name">run_applescript</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg><span class="t-name">get_clipboard</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 15l2 2 4-4"/></svg><span class="t-name">set_clipboard</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9.5 7V3.5M14.5 7V3.5M9.5 20.5V17M14.5 20.5V17M7 9.5H3.5M7 14.5H3.5M20.5 9.5H17M20.5 14.5H17"/></svg><span class="t-name">system_info</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span class="t-name">list_directory</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v16H6Z"/><path d="M14 2v4h4M9 12h6M9 16h6"/></svg><span class="t-name">read_file</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v16H6Z"/><path d="M14 2v4h4M14.5 15.5l-1 3 3-1L15 12l-1.5 1.5Z"/></svg><span class="t-name">write_file</span></div>
+        <div class="tool card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15.5H17"/></svg><span class="t-name">execute_shell</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="settings" style="--h: 1; --hm: 1" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="settings-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5">
+          <div class="section-head"><h2 id="settings-h">Provider, voice and keys in Settings</h2><p>Stored on this Mac.</p></div>
+          <ul class="fact-lines">
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4.5"/><path d="m11 11 9-9M17 4l3 3M14.5 6.5l2.5 2.5"/></svg><span>Any OpenAI-compatible endpoint, streaming.</span></li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Speech in by API or on-device. Voice out from your server.</span></li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Pick an orb theme. It recolours the panel.</span></li>
+          </ul>
+        </div>
+        <div class="span-6 start-7">
+          <div class="setcard ui" data-theme="ember" id="setcard" role="group" aria-label="Oracle Settings">
+            <div class="setcard__bar">Settings</div>
+            <div class="setcard__row" tabindex="0" aria-label="Provider OpenAI, key stored in Keychain, base URL api.openai.com/v1"><span class="setcard__lab">Provider</span><span class="setcard__val">OpenAI <code>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</code></span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4.5"/><path d="m11 11 9-9M17 4l3 3M14.5 6.5l2.5 2.5"/></svg></div>
+            <div class="setcard__row" tabindex="0" aria-label="Base URL api.openai.com/v1"><span class="setcard__lab">Base URL</span><span class="setcard__val setcard__base"><code>api.openai.com/v1</code></span></div>
+            <div class="setcard__row"><span class="setcard__lab">Speech in</span><span class="setcard__seg"><span class="is-on">macOS Default</span><span>gpt-4o-transcribe</span><span>whisper-1</span></span></div>
+            <div class="setcard__row"><span class="setcard__lab">Voice out</span><span class="setcard__val">AvaNeural <code>localhost:5050</code></span></div>
+            <div class="setcard__row"><span class="setcard__lab">Orb theme</span><span class="orbprev" aria-hidden="true"></span><span class="swatches" role="group" aria-label="Orb theme">
+              <button type="button" data-theme-btn="ember" aria-pressed="true"><span class="swatch-dot sd-ember" aria-hidden="true"></span>Ember</button>
+              <button type="button" data-theme-btn="teal" aria-pressed="false"><span class="swatch-dot sd-teal" aria-hidden="true"></span>Teal</button>
+              <button type="button" data-theme-btn="slate" aria-pressed="false"><span class="swatch-dot sd-slate" aria-hidden="true"></span>Slate</button>
+            </span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy" style="--h: 1; --hm: 1" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5">
+          <div class="section-head"><h2 id="privacy-h">Your keys stay in Keychain. <span class="muted">History stays on this Mac.</span></h2></div>
+          <ul class="fact-lines">
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15.5H17"/></svg><span>Destructive commands ask first.</span></li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg><span>No silent fallbacks. Errors show in the panel.</span></li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Voice out runs on your own server.</span></li>
+          </ul>
+        </div>
+        <figure class="span-6 start-7 hist" role="img" aria-label="Conversation history saved on this Mac: weather in Tokyo today, open Xcode today, read flyer yesterday">
+          <div aria-hidden="true">
+            <div class="hist__bar"><span>History</span><span class="hist__when">This Mac only</span></div>
+            <div class="hist__row"><span>Weather in Tokyo <code>get_weather</code></span><span class="hist__when">Today 09:41</span></div>
+            <div class="hist__row"><span>Open Xcode <code>open_application</code></span><span class="hist__when">Today 09:12</span></div>
+            <div class="hist__row"><span>Read ~/flyer.pdf <code>read_file</code></span><span class="hist__when">Yesterday</span></div>
+            <div class="hist__row"><span>Copy address <code>set_clipboard</code></span><span class="hist__when">Yesterday</span></div>
+            <div class="hist__row"><span>What time in Berlin <code>get_datetime</code></span><span class="hist__when">Monday</span></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install" style="--h: 1; --hm: 1" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="install-h">Build Oracle from source</h2><p>macOS 15 or later, Xcode 16 or later, Homebrew.</p></div>
+      <div class="steps">
+        <div class="step"><span class="n">01</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a4 4 0 0 0 4 4h.5M18 8.5v2a4 4 0 0 1-4 4M12 10.5v5"/></svg><h3>Clone Oracle</h3><code>git clone https://github.com/<br>Abhinav-Prabhakar/Oracle.git</code></div>
+        <div class="step"><span class="n">02</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15.5H17"/></svg><h3>Set up Oracle</h3><code>cd Oracle<br>./setup.sh</code></div>
+        <div class="step"><span class="n">03</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-3 3-6-6Z"/><path d="M11 7 4 14l3 3 7-7M4 14l-1.5 5.5L8 18"/></svg><h3>Open Oracle in Xcode</h3><code>open Oracle.xcodeproj</code></div>
+        <div class="step"><span class="n">04</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l13-7.5Z"/></svg><h3>Run Oracle in Xcode</h3><code>Cmd+R in Xcode</code></div>
+      </div>
+      <div class="term" role="img" aria-label="Terminal: git clone Oracle, cd Oracle, ./setup.sh, open Oracle.xcodeproj, then Cmd+R in Xcode">
+        <code><span class="t-dim">$</span> git clone https://github.com/Abhinav-Prabhakar/Oracle.git</code>
+        <code><span class="t-dim">$</span> cd Oracle &amp;&amp; ./setup.sh <span class="t-ok">✓ Xcode project ready</span></code>
+        <code><span class="t-dim">$</span> open Oracle.xcodeproj <span class="t-dim">→</span> <span class="t-ok">Cmd+R</span></code>
+      </div>
+      <div class="keys">
+        <span>Then add a provider and a voice in Settings, and press</span>
+        <span class="keycap">&#8984;</span><span class="keycap">&#8679;</span><span class="keycap">Space</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Build Oracle on your Mac</h2><p class="t-lead">MIT licence. No account needed.</p></div>
+        <a class="btn btn--primary" href="#install">Read the build guide<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Oracle</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Oracle</a>
+          <p class="footer__lede">A menu-bar voice assistant for macOS.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Explore</h3><ul><li><a href="#tools">Tools</a></li><li><a href="#settings">Settings</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#install">Install</a></li><li><a href="https://github.com/Abhinav-Prabhakar/Oracle">GitHub</a></li></ul></div>
+        <div class="span-4 footer__col"><h3>Licence</h3><p>MIT. Product names and logos are trademarks of their owners.</p></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Oracle</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="#install">Read the build guide</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script>
+(function () {
+  var mock = document.getElementById('orc-mock');
+  if (mock) {
+    var status = document.getElementById('orc-status');
+    var pill = document.getElementById('orc-pill');
+    var chip = document.getElementById('orc-chip');
+    var words = { listening: 'Listening\u2026', thinking: 'Thinking\u2026', working: 'Working\u2026', speaking: 'Speaking' };
+    var chips = { listening: 'waiting', thinking: 'running', working: 'done', speaking: 'done' };
+    var labels = {
+      listening: 'Oracle panel: listening to a weather question',
+      thinking: 'Oracle panel: thinking about the weather question',
+      working: 'Oracle panel: running the weather tool',
+      speaking: 'Oracle panel: speaking the answer'
+    };
+    mock.querySelectorAll('[data-orc-state]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var s = btn.getAttribute('data-orc-state');
+        mock.setAttribute('data-state', s);
+        mock.setAttribute('aria-label', labels[s]);
+        if (status) status.textContent = words[s];
+        if (pill) pill.textContent = words[s];
+        if (chip) chip.textContent = chips[s];
+        mock.querySelectorAll('[data-orc-state]').forEach(function (b) {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+      });
+    });
+  }
+  var setcard = document.getElementById('setcard');
+  if (setcard) {
+    setcard.querySelectorAll('[data-theme-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setcard.setAttribute('data-theme', btn.getAttribute('data-theme-btn'));
+        setcard.querySelectorAll('[data-theme-btn]').forEach(function (b) {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
