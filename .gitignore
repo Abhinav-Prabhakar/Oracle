@@ -18,3 +18,6 @@ Package.resolved
 *.swp
 *.tmp
 
+# Taste checker state (docs landing page)
+docs/.taste-skill/
+
