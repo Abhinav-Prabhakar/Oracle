@@ -1,30 +1,65 @@
 import SwiftUI
 
+/// The one glyph table for every tool: domain hue as glyph colour plus a
+/// ~15% tile tint only. Read/write and get/set pairs differ by shape.
+/// Never violet/indigo/purple/pink.
+enum ToolGlyph {
+    static func info(for name: String) -> (icon: String, color: Color, label: String) {
+        switch name {
+        case "execute_shell":
+            return ("terminal.fill", .oracleSlate, "Terminal")
+        case "run_applescript":
+            return ("applescript.fill", .ember, "AppleScript")
+        case "web_search":
+            return ("magnifyingglass", .oracleTeal, "Web Search")
+        case "fetch_url":
+            return ("arrow.down.circle.fill", .toolSky, "Fetch URL")
+        case "list_directory":
+            return ("folder.fill", .toolSky, "List Directory")
+        case "read_file":
+            return ("doc.text.fill", .toolSky, "Read File")
+        case "write_file":
+            return ("doc.badge.plus", .warning, "Write File")
+        case "system_info":
+            return ("cpu.fill", .oracleSlate, "System Info")
+        case "get_datetime":
+            return ("clock.fill", .oracleTeal, "Date & Time")
+        case "get_weather":
+            return ("cloud.sun.fill", .warning, "Weather")
+        case "open_application":
+            return ("app.badge.fill", .oracleTeal, "Open App")
+        case "get_clipboard":
+            return ("doc.on.clipboard", .oracleTeal, "Read Clipboard")
+        case "set_clipboard":
+            return ("doc.on.doc.fill", .oracleTeal, "Copy to Clipboard")
+        default:
+            return ("hammer.fill", .secondary, name)
+        }
+    }
+}
+
 struct ToolCallView: View {
     let toolCall: ToolCall
     let status: ToolExecutionStatus?
-    
+
     @State private var isExpanded = false
-    
-    private var toolInfo: (icon: String, color: Color, displayName: String) {
-        switch toolCall.name {
-        case "execute_shell":
-            return ("terminal.fill", .cyan, "Terminal")
-        case "run_applescript":
-            return ("applescript.fill", .pink, "AppleScript")
-        case "web_search":
-            return ("magnifyingglass", .purple, "Web Search")
-        case "fetch_url":
-            return ("arrow.down.circle.fill", .indigo, "Fetch URL")
-        case "list_directory":
-            return ("folder.fill", .blue, "List Directory")
-        case "read_file":
-            return ("doc.text.fill", .orange, "Read File")
-        default:
-            return ("hammer.fill", .teal, toolCall.name)
+    @State private var isHovering = false
+    @FocusState private var isPillFocused
+
+    private var info: (icon: String, color: Color, label: String) {
+        ToolGlyph.info(for: toolCall.name)
+    }
+
+    private var statusWord: String {
+        switch status {
+        case .pending: return "Waiting for confirmation"
+        case .running: return "Running"
+        case .completed: return "Done"
+        case .failed: return "Failed"
+        case .none: return "Not started"
         }
     }
-    
+
     private var formattedArguments: String {
         guard let data = toolCall.arguments.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data),
@@ -33,191 +68,230 @@ struct ToolCallView: View {
         }
         return String(data: prettyData, encoding: .utf8) ?? toolCall.arguments
     }
-    
-    private var argumentsPreview: String {
-        let full = formattedArguments
-        let lines = full.components(separatedBy: .newlines)
-        if lines.count > 3 {
-            return lines.prefix(3).joined(separator: "\n") + "\n..."
-        }
-        return full
+
+    private func firstLine(of text: String) -> String {
+        text.components(separatedBy: .newlines).first ?? text
     }
-    
+
+    /// One-line pill preview: the failed reason when failed, the first
+    /// result line when done, otherwise the arguments (live while running).
+    private var previewText: String {
+        switch status {
+        case .failed(let result):
+            return firstLine(of: result)
+        case .completed(let result):
+            return firstLine(of: result)
+        default:
+            return firstLine(of: formattedArguments)
+        }
+    }
+
+    private var chevronRevealed: Bool {
+        isHovering || isExpanded || isPillFocused
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(toolInfo.color.opacity(0.15))
-                        .frame(width: 32, height: 32)
-                    Image(systemName: toolInfo.icon)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(toolInfo.color)
-                }
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(toolInfo.displayName)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.primary)
-                    
-                    StatusLabel(status: status)
-                }
-                
-                Spacer()
-                
-                Button(action: { withAnimation(.spring(duration: 0.3)) { isExpanded.toggle() } }) {
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary.opacity(0.7))
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+            Button {
+                withAnimation(OracleMotion.panel) { isExpanded.toggle() }
+            } label: {
+                pillRow
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            
-            // Arguments
-            VStack(alignment: .leading, spacing: 0) {
-                Divider()
-                    .background(Color.white.opacity(0.06))
-                
-                if isExpanded {
-                    Text(formattedArguments)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary.opacity(0.85))
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    Text(argumentsPreview)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary.opacity(0.7))
-                        .lineLimit(3)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            .buttonStyle(.plain)
+            .focused($isPillFocused)
+
+            if isExpanded {
+                drawer
             }
-            .background(Color.black.opacity(0.15))
-            
-            // Result
-            if let status = status {
+        }
+        .background(
+            RoundedRectangle(cornerRadius: OracleRadius.card, style: .continuous)
+                .fill(Color.glassFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: OracleRadius.card, style: .continuous)
+                .stroke(
+                    isHovering || isPillFocused || isExpanded
+                        ? info.color.opacity(0.45)
+                        : Color.hairline,
+                    lineWidth: OracleHairline.width
+                )
+                .animation(OracleMotion.hoverIn, value: isHovering || isPillFocused)
+        )
+        .animation(OracleMotion.panel, value: isExpanded)
+        .onHover { hovering in withAnimation(OracleMotion.hoverIn) { isHovering = hovering } }
+        .contextMenu {
+            Button(isExpanded ? "Hide details" : "Show details") {
+                withAnimation(OracleMotion.panel) { isExpanded.toggle() }
+            }
+        }
+        .help("Status: \(statusWord)")
+        .accessibilityLabel("\(info.label). Status: \(statusWord)")
+    }
+
+    private var pillRow: some View {
+        HStack(spacing: OracleSpacing.s2 + 2) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(info.color.opacity(0.15))
+                .frame(width: 28, height: 28)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(
+                            isHovering ? info.color.opacity(0.45) : Color.white.opacity(0.08),
+                            lineWidth: OracleHairline.width
+                        )
+                )
+                .overlay(
+                    Image(systemName: info.icon)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(info.color)
+                )
+                .accessibilityHidden(true)
+
+            StatusBadge(status: status, tint: info.color)
+                .accessibilityHidden(true)
+
+            Text(previewText)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Color.secondary.opacity(0.9))
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            // Reserved space: fades in on hover/focus, never shifts layout.
+            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Color.secondary)
+                .frame(width: 16, height: 16)
+                .opacity(chevronRevealed ? 1 : 0)
+                .offset(y: chevronRevealed ? 0 : 2)
+                .animation(.easeOut(duration: 0.18), value: chevronRevealed)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, OracleSpacing.s3)
+        .padding(.vertical, OracleSpacing.s1)
+        .frame(minHeight: 36)
+        .contentShape(Rectangle())
+    }
+
+    private var drawer: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(Color.hairline)
+                .frame(height: OracleHairline.width)
+
+            Text(formattedArguments)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Color.secondary.opacity(0.9))
+                .textSelection(.enabled)
+                .padding(OracleSpacing.s3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.black.opacity(0.18))
+
+            if let status {
                 switch status {
-                case .completed(let result), .failed(let result):
-                    VStack(alignment: .leading, spacing: 0) {
-                        Divider()
-                            .background(Color.white.opacity(0.06))
-                        
-                        HStack(alignment: .top, spacing: 6) {
-                            Image(systemName: status == .completed(result) ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .font(.system(size: 12))
-                                .foregroundStyle(status == .completed(result) ? .green : .red)
-                                .padding(.top, 2)
-                            
-                            Text(result)
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(.secondary.opacity(0.85))
-                                .lineLimit(isExpanded ? nil : 4)
-                        }
-                        .padding(12)
-                    }
-                    .background(
-                        status == .completed(result)
-                            ? Color.green.opacity(0.04)
-                            : Color.red.opacity(0.04)
-                    )
+                case .completed(let result):
+                    resultBlock(result: result, tint: .success)
+                case .failed(let result):
+                    resultBlock(result: result, tint: .danger)
                 case .pending, .running:
                     EmptyView()
                 }
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            toolInfo.color.opacity(0.25),
-                            Color.white.opacity(0.06)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.8
-                )
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            toolInfo.color.opacity(0.03),
-                            Color.clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-        )
+    }
+
+    private func resultBlock(result: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(Color.hairline)
+                .frame(height: OracleHairline.width)
+            Text(result)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Color.secondary.opacity(0.9))
+                .textSelection(.enabled)
+                .padding(OracleSpacing.s3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(tint.opacity(0.05))
     }
 }
 
-struct StatusLabel: View {
+/// Status as shape + colour only. The word lives in the tooltip and the
+/// accessibility label, never as text on the card.
+struct StatusBadge: View {
     let status: ToolExecutionStatus?
-    
+    var tint: Color = .ember
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPulsing = false
-    
+    @State private var rotation: Double = 0
+
     var body: some View {
-        HStack(spacing: 5) {
+        Group {
             switch status {
             case .pending:
                 Circle()
-                    .frame(width: 6, height: 6)
-                    .foregroundStyle(.orange)
-                    .opacity(isPulsing ? 0.4 : 1.0)
-                Text("Waiting for confirmation...")
-                    .foregroundStyle(.orange.opacity(0.8))
-                
+                    .fill(Color.warning.opacity(isPulsing ? 0.45 : 1.0))
+                    .frame(width: 7, height: 7)
+                    .padding(4.5)
+                    .background(Circle().fill(Color.oracleInk.opacity(0.85)))
+                    .overlay(Circle().stroke(Color.hairline, lineWidth: OracleHairline.width))
             case .running:
-                ProgressView()
-                    .controlSize(.small)
-                    .scaleEffect(0.7)
-                    .frame(width: 12, height: 12)
-                Text("Executing...")
-                    .foregroundStyle(.cyan.opacity(0.8))
-                
+                Circle()
+                    .trim(from: 0, to: 0.75)
+                    .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .frame(width: 10, height: 10)
+                    .rotationEffect(.degrees(rotation))
+                    .padding(3)
+                    .background(Circle().fill(Color.oracleInk.opacity(0.85)))
+                    .overlay(Circle().stroke(Color.hairline, lineWidth: OracleHairline.width))
             case .completed:
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.green)
-                Text("Done")
-                    .foregroundStyle(.green.opacity(0.8))
-                
+                badge(systemName: "checkmark", fill: Color.success)
             case .failed:
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.red)
-                Text("Failed")
-                    .foregroundStyle(.red.opacity(0.8))
-                
+                badge(systemName: "xmark", fill: Color.danger)
             case .none:
                 Image(systemName: "circle.dotted")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary.opacity(0.5))
-                Text("Ready")
-                    .foregroundStyle(.secondary.opacity(0.6))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.secondary.opacity(0.7))
+                    .padding(2.5)
+                    .background(Circle().fill(Color.oracleInk.opacity(0.85)))
+                    .overlay(Circle().stroke(Color.hairline, lineWidth: OracleHairline.width))
             }
         }
-        .font(.system(size: 11, weight: .medium))
-        .onAppear {
-            if case .pending = status {
-                withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
-                    isPulsing = true
-                }
+        .onAppear { startAnimation() }
+        .onChange(of: status) { _, _ in startAnimation() }
+        .onChange(of: reduceMotion) { _, _ in startAnimation() }
+    }
+
+    private func badge(systemName: String, fill: Color) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 8, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 16, height: 16)
+            .background(Circle().fill(fill))
+            .overlay(Circle().stroke(Color.hairline, lineWidth: OracleHairline.width))
+    }
+
+    private func startAnimation() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            isPulsing = false
+            rotation = 0
+        }
+        guard !reduceMotion else { return }
+        switch status {
+        case .pending:
+            withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
+                isPulsing = true
             }
+        case .running:
+            withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) {
+                rotation = 360
+            }
+        default:
+            break
         }
     }
 }

@@ -10,12 +10,28 @@ private let logger = Logger(subsystem: "com.abhinav.oracle", category: "AppDeleg
 struct OracleApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
+    private var currentModelTitle: String {
+        guard let state = appDelegate.appState,
+              let model = state.settings.selectedModel,
+              let provider = state.settings.selectedProvider else {
+            return "No model selected"
+        }
+        return "\(model.displayName) · \(provider.name)"
+    }
+
     var body: some Scene {
         MenuBarExtra("Oracle", systemImage: "waveform.circle.fill") {
+            Text(currentModelTitle)
+                .disabled(true)
+
             Button("Activate Oracle") {
                 appDelegate.togglePanel()
             }
             .keyboardShortcut(.return, modifiers: [])
+
+            Button("New conversation") {
+                appDelegate.appState?.newConversation()
+            }
 
             Divider()
 
@@ -85,6 +101,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         state.onPanelDismissed = { [weak self] in
             self?.windowController?.hidePanel()
         }
+        state.onOpenSettings = { [weak self] in
+            self?.showSettings()
+        }
     }
     
     func togglePanel() {
@@ -106,12 +125,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         if settingsWindowController == nil {
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 600, height: 520),
+                contentRect: NSRect(x: 0, y: 0, width: 860, height: 620),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered,
                 defer: false
             )
             window.title = "Oracle Settings"
+            window.minSize = NSSize(width: 720, height: 560)
             window.center()
             window.contentView = NSHostingView(rootView: SettingsView().environment(state))
             settingsWindowController = NSWindowController(window: window)

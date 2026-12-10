@@ -13,6 +13,8 @@ final class AppState {
     var currentError: OracleError?
     var pendingToolConfirmation: ToolConfirmationRequest?
     var onPanelDismissed: (() -> Void)? = nil
+    var onOpenSettings: (() -> Void)? = nil
+    var savedSessions: [ChatSession] = []
     
     // Track tool execution status for UI display, keyed by tool call ID
     var toolExecutionStatus: [String: ToolExecutionStatus] = [:]
@@ -27,7 +29,14 @@ final class AppState {
     private var listeningVolumeTimer: Timer?
     private var silenceTimer: Timer?
     private var lastSoundTime: Date = Date()
-    
+    private var activeSessionId: UUID?
+    private var pendingToolQueue: [ToolCall] = []
+    private let sessionsKey = "oracle.sessions.v1"
+
+    init() {
+        loadSavedSessions()
+    }
+
     // MARK: - Panel Control
     
     func togglePanel() {
@@ -44,6 +53,9 @@ final class AppState {
     }
     
     func dismissPanel() {
+        saveCurrentSessionIfNeeded()
+        activeSessionId = nil
+        pendingToolQueue.removeAll()
         isPanelVisible = false
         cancelInactivityTimer()
         stopListening()
@@ -53,6 +65,73 @@ final class AppState {
         pendingToolConfirmation = nil
         toolExecutionStatus.removeAll()
         onPanelDismissed?()
+    }
+
+    // MARK: - Sessions
+
+    private func loadSavedSessions() {
+        if let data = UserDefaults.standard.data(forKey: sessionsKey),
+           let decoded = try? JSONDecoder().decode([ChatSession].self, from: data) {
+            savedSessions = Array(decoded.sorted { $0.updatedAt > $1.updatedAt }.prefix(30))
+        }
+    }
+
+    private func persistSavedSessions() {
+        savedSessions = Array(savedSessions.sorted { $0.updatedAt > $1.updatedAt }.prefix(30))
+        if let data = try? JSONEncoder().encode(savedSessions) {
+            UserDefaults.standard.set(data, forKey: sessionsKey)
+        }
+    }
+
+    private func saveCurrentSessionIfNeeded() {
+        guard let firstUserMessage = messages.first(where: { $0.role == .user }) else { return }
+        let sessionId = activeSessionId ?? UUID()
+        activeSessionId = sessionId
+        let trimmedContent = firstUserMessage.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = String(trimmedContent.prefix(48)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let startedAt = messages.first?.timestamp ?? firstUserMessage.timestamp
+        let session = ChatSession(
+            id: sessionId,
+            title: title.isEmpty ? "Untitled" : title,
+            startedAt: startedAt,
+            updatedAt: Date(),
+            messages: messages
+        )
+        if let index = savedSessions.firstIndex(where: { $0.id == sessionId }) {
+            savedSessions[index] = session
+        } else {
+            savedSessions.append(session)
+        }
+        persistSavedSessions()
+    }
+
+    func newConversation() {
+        saveCurrentSessionIfNeeded()
+        activeSessionId = nil
+        pendingToolQueue.removeAll()
+        messages.removeAll()
+        toolExecutionStatus.removeAll()
+        currentError = nil
+        pendingToolConfirmation = nil
+        assistantState = .idle
+    }
+
+    func loadSession(_ session: ChatSession) {
+        if activeSessionId != session.id {
+            saveCurrentSessionIfNeeded()
+        }
+        activeSessionId = session.id
+        messages = session.messages
+        pendingToolQueue.removeAll()
+        toolExecutionStatus.removeAll()
+        currentError = nil
+        pendingToolConfirmation = nil
+        assistantState = .idle
+    }
+
+    func deleteSession(_ session: ChatSession) {
+        savedSessions.removeAll { $0.id == session.id }
+        persistSavedSessions()
     }
     
     func resetInactivityTimer() {
@@ -183,10 +262,22 @@ final class AppState {
     
     func processUserMessage(_ text: String) async {
         userActivityOccurred()
+        if activeSessionId == nil {
+            activeSessionId = UUID()
+        }
         let userMessage = ConversationMessage(role: .user, content: text)
         messages.append(userMessage)
-        
+
         await streamLLMResponse()
+    }
+
+    func sendTextMessage(_ text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if !isPanelVisible {
+            showPanel()
+        }
+        await processUserMessage(trimmed)
     }
     
     func streamLLMResponse() async {
@@ -227,7 +318,9 @@ final class AppState {
                 messages: history,
                 provider: provider,
                 model: model,
-                tools: ToolDefinition.allTools
+                tools: ToolDefinition.allTools,
+                temperature: settings.temperature,
+                systemPrompt: settings.customSystemPrompt.isEmpty ? nil : settings.customSystemPrompt
             )
             
             var collectedContent = ""
@@ -310,45 +403,57 @@ final class AppState {
     
     func executeToolCalls(_ toolCalls: [ToolCall]) async {
         guard !toolCalls.isEmpty else { return }
-        
-        for toolCall in toolCalls {
+        pendingToolQueue = toolCalls
+        await advanceToolQueue()
+    }
+
+    private func advanceToolQueue() async {
+        while !pendingToolQueue.isEmpty {
+            let toolCall = pendingToolQueue.removeFirst()
             userActivityOccurred()
-            
-            // Set initial pending status
             toolExecutionStatus[toolCall.id] = .pending
-            
-            // Check if confirmation is needed
+
             if toolExecutor.requiresConfirmation(toolCall: toolCall) {
+                // Remaining calls stay in pendingToolQueue while paused for confirmation.
                 pendingToolConfirmation = ToolConfirmationRequest(
                     toolCall: toolCall,
                     onConfirm: { [weak self] in
                         Task { @MainActor in
-                            self?.pendingToolConfirmation = nil
-                            await self?.executeSingleTool(toolCall)
+                            guard let self else { return }
+                            self.pendingToolConfirmation = nil
+                            await self.executeToolCall(toolCall)
+                            await self.advanceToolQueue()
                         }
                     },
                     onCancel: { [weak self] in
                         Task { @MainActor in
-                            self?.pendingToolConfirmation = nil
-                            self?.toolExecutionStatus[toolCall.id] = .failed("User cancelled the tool execution.")
-                            let result = ToolResult(toolCallId: toolCall.id, content: "User cancelled the tool execution.")
-                            self?.addToolResult(result)
+                            guard let self else { return }
+                            self.pendingToolConfirmation = nil
+                            self.toolExecutionStatus[toolCall.id] = .failed("User cancelled this tool call.")
+                            let result = ToolResult(toolCallId: toolCall.id, content: "User cancelled this tool call.")
+                            self.addToolResult(result)
+                            await self.advanceToolQueue()
                         }
                     }
                 )
                 assistantState = .toolExecuting(name: toolCall.name)
                 return // Wait for user confirmation
             }
-            
-            await executeSingleTool(toolCall)
+
+            await executeToolCall(toolCall)
         }
+        await streamLLMResponse()
     }
-    
+
     func executeSingleTool(_ toolCall: ToolCall) async {
+        await executeToolCall(toolCall)
+    }
+
+    private func executeToolCall(_ toolCall: ToolCall) async {
         assistantState = .toolExecuting(name: toolCall.name)
         userActivityOccurred()
         toolExecutionStatus[toolCall.id] = .running
-        
+
         do {
             let result = try await toolExecutor.execute(toolCall: toolCall)
             toolExecutionStatus[toolCall.id] = .completed(result.content)
@@ -363,7 +468,7 @@ final class AppState {
             addToolResult(result)
         }
     }
-    
+
     func addToolResult(_ result: ToolResult) {
         let toolMessage = ConversationMessage(
             role: .tool,
@@ -371,16 +476,30 @@ final class AppState {
             toolCallId: result.toolCallId
         )
         messages.append(toolMessage)
-        
-        // Continue the conversation with the tool result
-        Task {
-            await streamLLMResponse()
-        }
     }
     
     // MARK: - TTS
     
     func speak(_ text: String) async {
+        if !settings.speakResponses {
+            assistantState = .idle
+            if settings.autoListenAfterSpeaking && isPanelVisible {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                await startListening()
+            }
+            return
+        }
+        await playSpeech(text, autoListenAfter: true)
+    }
+
+    func speakMessage(_ text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        audioPlayer.stop()
+        await playSpeech(trimmed, autoListenAfter: false)
+    }
+
+    private func playSpeech(_ text: String, autoListenAfter: Bool) async {
         assistantState = .speaking
         userActivityOccurred()
         logger.info("Starting speech synthesis")
@@ -399,7 +518,7 @@ final class AppState {
             resetInactivityTimer()
 
             // Auto-start listening for multi-turn conversations
-            if isPanelVisible && !messages.isEmpty {
+            if autoListenAfter && settings.autoListenAfterSpeaking && isPanelVisible && !messages.isEmpty {
                 try? await Task.sleep(nanoseconds: 300_000_000)
                 await startListening()
             }

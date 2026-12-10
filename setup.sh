@@ -3,7 +3,6 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$SCRIPT_DIR"
-SUPERTONIC_DIR="$PROJECT_DIR/../supertonic"
 
 echo "=================================="
 echo "  Oracle Setup"

@@ -29,7 +29,14 @@ extension ToolDefinition {
         executeShellTool,
         runAppleScriptTool,
         listDirectoryTool,
-        readFileTool
+        readFileTool,
+        getDatetimeTool,
+        getWeatherTool,
+        openApplicationTool,
+        getClipboardTool,
+        setClipboardTool,
+        writeFileTool,
+        systemInfoTool
     ]
     
     static let webSearchTool = ToolDefinition(
@@ -113,6 +120,99 @@ extension ToolDefinition {
                     "path": .init(type: "string", description: "The file path to read. Use ~ for home directory.")
                 ],
                 required: ["path"]
+            )
+        )
+    )
+
+    static let getDatetimeTool = ToolDefinition(
+        function: .init(
+            name: "get_datetime",
+            description: "Get the current date and time, including timezone.",
+            parameters: .init(
+                type: "object",
+                properties: [:],
+                required: []
+            )
+        )
+    )
+
+    static let getWeatherTool = ToolDefinition(
+        function: .init(
+            name: "get_weather",
+            description: "Get current weather for a city. Returns temperature, condition, humidity and wind.",
+            parameters: .init(
+                type: "object",
+                properties: [
+                    "city": .init(type: "string", description: "The city name to get weather for")
+                ],
+                required: ["city"]
+            )
+        )
+    )
+
+    static let openApplicationTool = ToolDefinition(
+        function: .init(
+            name: "open_application",
+            description: "Open a macOS application by name, for example 'Calculator' or 'Spotify'.",
+            parameters: .init(
+                type: "object",
+                properties: [
+                    "name": .init(type: "string", description: "The application name to open")
+                ],
+                required: ["name"]
+            )
+        )
+    )
+
+    static let getClipboardTool = ToolDefinition(
+        function: .init(
+            name: "get_clipboard",
+            description: "Read the current text on the clipboard.",
+            parameters: .init(
+                type: "object",
+                properties: [:],
+                required: []
+            )
+        )
+    )
+
+    static let setClipboardTool = ToolDefinition(
+        function: .init(
+            name: "set_clipboard",
+            description: "Copy text to the clipboard.",
+            parameters: .init(
+                type: "object",
+                properties: [
+                    "text": .init(type: "string", description: "The text to copy to the clipboard")
+                ],
+                required: ["text"]
+            )
+        )
+    )
+
+    static let writeFileTool = ToolDefinition(
+        function: .init(
+            name: "write_file",
+            description: "Write text content to a file, creating parent folders if needed.",
+            parameters: .init(
+                type: "object",
+                properties: [
+                    "path": .init(type: "string", description: "The file path to write. Use ~ for home directory."),
+                    "content": .init(type: "string", description: "The text content to write to the file")
+                ],
+                required: ["path", "content"]
+            )
+        )
+    )
+
+    static let systemInfoTool = ToolDefinition(
+        function: .init(
+            name: "system_info",
+            description: "Get Mac system info: macOS version, chip/architecture, CPU cores, memory, uptime and battery if present.",
+            parameters: .init(
+                type: "object",
+                properties: [:],
+                required: []
             )
         )
     )

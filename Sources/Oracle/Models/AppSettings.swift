@@ -14,6 +14,22 @@ enum STTMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum OrbTheme: String, Codable, CaseIterable, Identifiable {
+    case ember
+    case teal
+    case slate
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .ember: return "Ember"
+        case .teal: return "Teal"
+        case .slate: return "Slate"
+        }
+    }
+}
+
 @Observable
 @MainActor
 final class AppSettings {
@@ -30,6 +46,12 @@ final class AppSettings {
     var speechSpeed: Float = 1.0
     var inactivityTimeout: Double = 30.0
 
+    var speakResponses: Bool = true
+    var autoListenAfterSpeaking: Bool = true
+    var customSystemPrompt: String = ""
+    var temperature: Double = 0.7
+    var orbTheme: OrbTheme = .ember
+
     let ttsApiKeyIdentifier = "oracle.tts.apiKey"
     private let providersKey = "oracle.providers"
     private let modelsKey = "oracle.models"
@@ -41,6 +63,11 @@ final class AppSettings {
     private let ttsVoiceKey = "oracle.ttsVoice"
     private let speedKey = "oracle.speechSpeed"
     private let timeoutKey = "oracle.inactivityTimeout"
+    private let speakResponsesKey = "oracle.speakResponses"
+    private let autoListenAfterSpeakingKey = "oracle.autoListenAfterSpeaking"
+    private let customSystemPromptKey = "oracle.customSystemPrompt"
+    private let temperatureKey = "oracle.temperature"
+    private let orbThemeKey = "oracle.orbTheme"
 
     init() {
         load()
@@ -83,6 +110,18 @@ final class AppSettings {
         speechSpeed = UserDefaults.standard.object(forKey: speedKey) as? Float ?? 1.0
         inactivityTimeout = UserDefaults.standard.double(forKey: timeoutKey)
         if inactivityTimeout == 0 { inactivityTimeout = 30.0 }
+
+        speakResponses = UserDefaults.standard.object(forKey: speakResponsesKey) != nil
+            ? UserDefaults.standard.bool(forKey: speakResponsesKey) : true
+        autoListenAfterSpeaking = UserDefaults.standard.object(forKey: autoListenAfterSpeakingKey) != nil
+            ? UserDefaults.standard.bool(forKey: autoListenAfterSpeakingKey) : true
+        customSystemPrompt = UserDefaults.standard.string(forKey: customSystemPromptKey) ?? ""
+        temperature = UserDefaults.standard.object(forKey: temperatureKey) != nil
+            ? UserDefaults.standard.double(forKey: temperatureKey) : 0.7
+        if let rawTheme = UserDefaults.standard.string(forKey: orbThemeKey),
+           let theme = OrbTheme(rawValue: rawTheme) {
+            orbTheme = theme
+        }
     }
 
     func save() {
@@ -101,6 +140,12 @@ final class AppSettings {
         UserDefaults.standard.set(ttsVoice, forKey: ttsVoiceKey)
         UserDefaults.standard.set(speechSpeed, forKey: speedKey)
         UserDefaults.standard.set(inactivityTimeout, forKey: timeoutKey)
+
+        UserDefaults.standard.set(speakResponses, forKey: speakResponsesKey)
+        UserDefaults.standard.set(autoListenAfterSpeaking, forKey: autoListenAfterSpeakingKey)
+        UserDefaults.standard.set(customSystemPrompt, forKey: customSystemPromptKey)
+        UserDefaults.standard.set(temperature, forKey: temperatureKey)
+        UserDefaults.standard.set(orbTheme.rawValue, forKey: orbThemeKey)
     }
 
     var selectedModel: AIModel? {

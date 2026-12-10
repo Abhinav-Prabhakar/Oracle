@@ -1,5 +1,6 @@
 import Foundation
 import CoreServices
+import AppKit
 
 enum ToolExecutionError: Error, LocalizedError {
     case unknownTool(String)
@@ -39,6 +40,7 @@ struct ToolExecutor {
     ]
     
     func requiresConfirmation(toolCall: ToolCall) -> Bool {
+        if toolCall.name == "write_file" { return true }
         guard toolCall.name == "execute_shell" else { return false }
         
         guard let argsData = toolCall.arguments.data(using: .utf8),
@@ -100,7 +102,50 @@ struct ToolExecutor {
             }
             let result = try readFile(path: path)
             return ToolResult(toolCallId: toolCall.id, content: result)
-            
+
+        case "get_datetime":
+            let result = getDatetime()
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
+        case "get_weather":
+            guard let city = args["city"] as? String else {
+                throw ToolExecutionError.invalidArguments("Missing 'city'")
+            }
+            let result = try await getWeather(city: city)
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
+        case "open_application":
+            guard let name = args["name"] as? String else {
+                throw ToolExecutionError.invalidArguments("Missing 'name'")
+            }
+            let result = try await openApplication(name: name)
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
+        case "get_clipboard":
+            let result = getClipboard()
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
+        case "set_clipboard":
+            guard let text = args["text"] as? String else {
+                throw ToolExecutionError.invalidArguments("Missing 'text'")
+            }
+            let result = setClipboard(text: text)
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
+        case "write_file":
+            guard let path = args["path"] as? String else {
+                throw ToolExecutionError.invalidArguments("Missing 'path'")
+            }
+            guard let content = args["content"] as? String else {
+                throw ToolExecutionError.invalidArguments("Missing 'content'")
+            }
+            let result = try writeFile(path: path, content: content)
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
+        case "system_info":
+            let result = await systemInfo()
+            return ToolResult(toolCallId: toolCall.id, content: result)
+
         default:
             throw ToolExecutionError.unknownTool(toolCall.name)
         }
@@ -305,5 +350,144 @@ struct ToolExecutor {
         
         let result = data.count > maxBytes ? text + "\n\n[File truncated...]" : text
         return result
+    }
+
+    private func writeFile(path: String, content: String) throws -> String {
+        let resolvedPath = resolvePath(path)
+        let url = URL(fileURLWithPath: resolvedPath)
+        let directory = url.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        try content.write(to: url, atomically: true, encoding: .utf8)
+        return "Wrote \(content.count) characters to \(resolvedPath)"
+    }
+
+    // MARK: - Date / Time
+
+    private func getDatetime() -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .full
+        formatter.timeStyle = .long
+        formatter.timeZone = TimeZone.current
+        return "\(formatter.string(from: Date())) (Time zone: \(TimeZone.current.identifier))"
+    }
+
+    // MARK: - Weather
+
+    private func getWeather(city: String) async throws -> String {
+        let encodedCity = city.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? city
+        guard let url = URL(string: "https://wttr.in/\(encodedCity)?format=j1") else {
+            throw ToolExecutionError.webRequestFailed("Invalid city for weather lookup: \(city)")
+        }
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await URLSession.shared.data(from: url)
+        } catch {
+            throw ToolExecutionError.webRequestFailed("Failed to get weather for \(city): \(error.localizedDescription)")
+        }
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw ToolExecutionError.webRequestFailed("Failed to get weather for \(city)")
+        }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let currentArray = json["current_condition"] as? [[String: Any]],
+              let current = currentArray.first else {
+            throw ToolExecutionError.webRequestFailed("Could not parse weather for \(city)")
+        }
+        let temp = current["temp_C"] as? String ?? "?"
+        let feels = current["FeelsLikeC"] as? String ?? "?"
+        let humidity = current["humidity"] as? String ?? "?"
+        let wind = current["windspeedKmph"] as? String ?? "?"
+        var condition = "unknown"
+        if let descArray = current["weatherDesc"] as? [[String: Any]],
+           let firstDesc = descArray.first,
+           let value = firstDesc["value"] as? String {
+            condition = value
+        }
+        return "Weather in \(city): \(condition), \(temp)°C (feels like \(feels)°C), humidity \(humidity)%, wind \(wind) km/h."
+    }
+
+    // MARK: - Applications
+
+    private func openApplication(name: String) async throws -> String {
+        let fm = FileManager.default
+        let homeApplications = (fm.homeDirectoryForCurrentUser.path as NSString).appendingPathComponent("Applications")
+        let searchDirectories = ["/Applications", homeApplications, "/System/Applications"]
+        let target = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetLower = (target as NSString).deletingPathExtension.lowercased()
+
+        var foundURL: URL?
+        for directory in searchDirectories {
+            guard let contents = try? fm.contentsOfDirectory(atPath: directory) else { continue }
+            for entry in contents where (entry as NSString).pathExtension.lowercased() == "app" {
+                let appURL = URL(fileURLWithPath: directory).appendingPathComponent(entry)
+                let appName = (entry as NSString).deletingPathExtension
+                let displayName = fm.displayName(atPath: appURL.path)
+                let displayLower = (displayName as NSString).deletingPathExtension.lowercased()
+                if appName.lowercased() == targetLower || displayLower == targetLower {
+                    foundURL = appURL
+                    break
+                }
+            }
+            if foundURL != nil { break }
+        }
+
+        guard let appURL = foundURL else {
+            throw ToolExecutionError.commandFailed("Could not find application '\(name)'. Make sure it is installed in /Applications and try again with its exact name.")
+        }
+
+        let configuration = NSWorkspace.OpenConfiguration()
+        _ = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
+        return "Opened \(appURL.deletingPathExtension().lastPathComponent)."
+    }
+
+    // MARK: - Clipboard
+
+    private func getClipboard() -> String {
+        let text = NSPasteboard.general.string(forType: .string) ?? ""
+        let maxLength = 4000
+        if text.count > maxLength {
+            return String(text.prefix(maxLength)) + "\n\n[Clipboard content truncated...]"
+        }
+        return text
+    }
+
+    private func setClipboard(text: String) -> String {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        _ = pasteboard.setString(text, forType: .string)
+        return "Copied \(text.count) characters to the clipboard."
+    }
+
+    // MARK: - System Info
+
+    private func systemInfo() async -> String {
+        let info = ProcessInfo.processInfo
+        var unameInfo = utsname()
+        uname(&unameInfo)
+        let machine = withUnsafePointer(to: &unameInfo.machine) { ptr in
+            ptr.withMemoryRebound(to: CChar.self, capacity: 256) { cString in
+                String(cString: cString)
+            }
+        }
+        let memoryGB = Double(info.physicalMemory) / 1_073_741_824.0
+        let uptime = info.systemUptime
+        let uptimeHours = Int(uptime) / 3600
+        let uptimeMinutes = (Int(uptime) % 3600) / 60
+
+        let batteryLine: String
+        if let output = try? await executeShell(command: "/usr/bin/pmset -g batt"),
+           let percentLine = output.split(separator: "\n").first(where: { $0.contains("%") }) {
+            batteryLine = "Battery: \(percentLine.trimmingCharacters(in: .whitespaces))"
+        } else {
+            batteryLine = "Battery: not available (desktop/no battery)"
+        }
+
+        return [
+            "macOS: \(info.operatingSystemVersionString)",
+            "Machine: \(machine)",
+            "CPU cores: \(info.processorCount)",
+            "Memory: \(String(format: "%.1f", memoryGB)) GB",
+            "Uptime: \(uptimeHours)h \(uptimeMinutes)m",
+            batteryLine
+        ].joined(separator: "; ")
     }
 }

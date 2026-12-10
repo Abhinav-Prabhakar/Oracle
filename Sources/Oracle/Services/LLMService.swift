@@ -65,15 +65,24 @@ struct LLMService {
         messages: [LLMMessage],
         provider: Provider,
         model: AIModel,
-        tools: [ToolDefinition]
+        tools: [ToolDefinition],
+        temperature: Double = 0.7,
+        systemPrompt: String? = nil
     ) async throws -> AsyncThrowingStream<LLMDelta, Error> {
         guard let url = URL(string: "\(provider.baseURL)/chat/completions") else {
             throw LLMError.invalidURL
         }
-        
+
+        let defaultSystemPrompt = "You are Oracle, a helpful voice-activated macOS assistant. You have access to tools that let you search the web, run shell commands, execute AppleScript, and read files. Be concise but helpful in your responses since they will be spoken aloud. When you need to use a tool, do so confidently. Always explain what you're doing before using a tool. Speak answers the way you would say them out loud: short sentences, no markdown tables."
+        let systemContent: String
+        if let systemPrompt, !systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            systemContent = systemPrompt
+        } else {
+            systemContent = defaultSystemPrompt
+        }
         let systemMessage = LLMMessage(
             role: "system",
-            content: "You are Oracle, a helpful voice-activated macOS assistant. You have access to tools that let you search the web, run shell commands, execute AppleScript, and read files. Be concise but helpful in your responses since they will be spoken aloud. When you need to use a tool, do so confidently. Always explain what you're doing before using a tool."
+            content: systemContent
         )
         
         var allMessages = [systemMessage]
@@ -127,7 +136,8 @@ struct LLMService {
                     ]
                 ]
             },
-            "stream": true
+            "stream": true,
+            "temperature": temperature
         ]
         
         let bodyData = try JSONSerialization.data(withJSONObject: body)
@@ -236,5 +246,73 @@ struct LLMService {
         }
         
         return stream
+    }
+
+    func testConnection(provider: Provider, model: AIModel) async throws -> String {
+        let base = provider.baseURL.hasSuffix("/") ? String(provider.baseURL.dropLast()) : provider.baseURL
+        guard let url = URL(string: "\(base)/chat/completions") else {
+            throw LLMError.invalidURL
+        }
+
+        let body: [String: Any] = [
+            "model": model.modelId,
+            "messages": [
+                ["role": "user", "content": "Reply with exactly: pong"]
+            ],
+            "stream": false
+        ]
+        let bodyData = try JSONSerialization.data(withJSONObject: body)
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(provider.apiKey)", forHTTPHeaderField: "Authorization")
+        request.httpBody = bodyData
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw NetworkError.invalidResponse
+        }
+        guard (200...299).contains(httpResponse.statusCode) else {
+            let bodyString = String(data: data, encoding: .utf8) ?? ""
+            throw NetworkError.httpError(statusCode: httpResponse.statusCode, body: bodyString)
+        }
+
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = json["choices"] as? [[String: Any]],
+              let first = choices.first,
+              let message = first["message"] as? [String: Any],
+              let content = message["content"] as? String else {
+            throw NetworkError.invalidResponse
+        }
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(trimmed.prefix(120))
+    }
+
+    func fetchModelIDs(provider: Provider) async throws -> [String] {
+        let base = provider.baseURL.hasSuffix("/") ? String(provider.baseURL.dropLast()) : provider.baseURL
+        guard let url = URL(string: "\(base)/models") else {
+            throw LLMError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("Bearer \(provider.apiKey)", forHTTPHeaderField: "Authorization")
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw NetworkError.invalidResponse
+        }
+        guard (200...299).contains(httpResponse.statusCode) else {
+            let bodyString = String(data: data, encoding: .utf8) ?? ""
+            throw NetworkError.httpError(statusCode: httpResponse.statusCode, body: bodyString)
+        }
+
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = json["data"] as? [[String: Any]] else {
+            throw NetworkError.invalidResponse
+        }
+        let ids = items.compactMap { $0["id"] as? String }
+        return ids.sorted()
     }
 }

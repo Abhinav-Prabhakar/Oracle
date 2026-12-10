@@ -18,14 +18,17 @@
 		3A313C706D8925A62851DB28 /* ToolExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82296B79702040176054F9E5 /* ToolExecutor.swift */; };
 		43083DCB163A4919AD188BDE /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 754A1A5A5C4A85A90C3432F5 /* SpeechRecognitionService.swift */; };
 		495336A9EEB9D17690DEA9DE /* ToolConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 609BD3073E3A555EA2227198 /* ToolConfirmationView.swift */; };
+		54BD5FC5B6C3451C4F800609 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59CAED552792CE3CACC45AB7 /* DesignTokens.swift */; };
 		5E0BC59D4A815D7B625BF587 /* OracleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB642AF744047996418DB30 /* OracleApp.swift */; };
 		65E74216C35F360495B76507 /* AudioPlayerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7055B6509C2E5534F0317D /* AudioPlayerService.swift */; };
 		68E6DE4113669088D5B55085 /* ToolDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A8162DDD65568A7DDC34E8 /* ToolDefinition.swift */; };
 		8BFA584037AC77DF533C6035 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 729F4CF9B2F3F698E9EC1F5D /* KeyboardShortcuts */; };
+		9E866A592232F8722A43CD65 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DA08E20D3DA7EC8919BE1A9 /* Assets.xcassets */; };
 		A384A01F2790371DB7C0CC09 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C106831E22C6DD06266F7BD5 /* LLMService.swift */; };
 		A41AD786AD39412E1C380335 /* Speech.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F01D5B634C4843259096DD9B /* Speech.framework */; };
 		AAB9252C3C6691AD22C385B1 /* AIModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69EF98793C70841CBFE8CB3E /* AIModel.swift */; };
 		B898188CA8741CC72465E907 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB241147D1C15D46E6027F8 /* AppSettings.swift */; };
+		C7A1615439A7A295A27C4573 /* SetupChecklistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5678186B429E2F82E79C7A /* SetupChecklistView.swift */; };
 		D5112090BB4040284B60FA6F /* OrbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00A07FCC8C1157A4E728F94 /* OrbView.swift */; };
 		E4A1151245849337B430AFF0 /* NetworkClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7AC9B17F0329B98F3D5469 /* NetworkClient.swift */; };
 		F39AB88D7AC3858ADC9A8FFA /* VisualEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B8D4BA5A42E953BA62ABB9B /* VisualEffects.swift */; };
@@ -40,6 +43,7 @@
 		008AA860BA39E9D5BDF16C28 /* Provider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Provider.swift; sourceTree = "<group>"; };
 		0492DBE68BD56AC5A2251939 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		0A724B756871A0DE53259A7C /* Conversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
+		0DA08E20D3DA7EC8919BE1A9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2803A1103108A00A4FD3011C /* MultipartBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipartBuilder.swift; sourceTree = "<group>"; };
 		2E2AF3EC43670425A01AF88A /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
 		35249DFDDE66E5CCE6FA617A /* ConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationView.swift; sourceTree = "<group>"; };
@@ -47,11 +51,13 @@
 		4ACBF4DA702F4654DEEDCD0E /* ToolCallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolCallView.swift; sourceTree = "<group>"; };
 		4E355AE174F347BFF71D04EC /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
 		50C4816C78CEB75AF188A729 /* AssistantState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantState.swift; sourceTree = "<group>"; };
+		59CAED552792CE3CACC45AB7 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		5CB241147D1C15D46E6027F8 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		609BD3073E3A555EA2227198 /* ToolConfirmationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolConfirmationView.swift; sourceTree = "<group>"; };
 		69EF98793C70841CBFE8CB3E /* AIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModel.swift; sourceTree = "<group>"; };
 		6CEA9BB270EA8384EEFFE4B5 /* Oracle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Oracle.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		754A1A5A5C4A85A90C3432F5 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
+		7A5678186B429E2F82E79C7A /* SetupChecklistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupChecklistView.swift; sourceTree = "<group>"; };
 		7B7AC9B17F0329B98F3D5469 /* NetworkClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkClient.swift; sourceTree = "<group>"; };
 		82296B79702040176054F9E5 /* ToolExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolExecutor.swift; sourceTree = "<group>"; };
 		88496A88E80D7748F2A634DE /* AssistantPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPanel.swift; sourceTree = "<group>"; };
@@ -116,8 +122,10 @@
 			children = (
 				88496A88E80D7748F2A634DE /* AssistantPanel.swift */,
 				35249DFDDE66E5CCE6FA617A /* ConversationView.swift */,
+				59CAED552792CE3CACC45AB7 /* DesignTokens.swift */,
 				C00A07FCC8C1157A4E728F94 /* OrbView.swift */,
 				D9F4D787500DD346B3E94724 /* SettingsView.swift */,
+				7A5678186B429E2F82E79C7A /* SetupChecklistView.swift */,
 				4ACBF4DA702F4654DEEDCD0E /* ToolCallView.swift */,
 				609BD3073E3A555EA2227198 /* ToolConfirmationView.swift */,
 				3B8D4BA5A42E953BA62ABB9B /* VisualEffects.swift */,
@@ -159,6 +167,7 @@
 			isa = PBXGroup;
 			children = (
 				0492DBE68BD56AC5A2251939 /* AppState.swift */,
+				0DA08E20D3DA7EC8919BE1A9 /* Assets.xcassets */,
 				9DB642AF744047996418DB30 /* OracleApp.swift */,
 				E628A7627235343B191D2FC6 /* Models */,
 				839F17CB49E87ABEBE5DFB25 /* Services */,
@@ -177,7 +186,9 @@
 			buildConfigurationList = 01AC4681418782C9779F061C /* Build configuration list for PBXNativeTarget "Oracle" */;
 			buildPhases = (
 				29A23BBF5B1285908317617C /* Sources */,
+				ADD580D2D402FF5AEFF92CCB /* Resources */,
 				6E652C767683F664B364316F /* Frameworks */,
+				758B9AC2581B012FEA425F2A /* Copy App Icon */,
 			);
 			buildRules = (
 			);
@@ -224,6 +235,38 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		ADD580D2D402FF5AEFF92CCB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E866A592232F8722A43CD65 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		758B9AC2581B012FEA425F2A /* Copy App Icon */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy App Icon";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cp \"$SRCROOT/Resources/Oracle.icns\" \"$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/Oracle.icns\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		29A23BBF5B1285908317617C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -238,6 +281,7 @@
 				19EDA09C9FD7AE150B636C64 /* AudioRecorder.swift in Sources */,
 				252D103E25718BD7D0F69D75 /* Conversation.swift in Sources */,
 				F49E5F2EA809BFBA87FD14DF /* ConversationView.swift in Sources */,
+				54BD5FC5B6C3451C4F800609 /* DesignTokens.swift in Sources */,
 				FB6E084CAF7881AF0DDEEDF4 /* ExternalTTSService.swift in Sources */,
 				29A2E8EB75899A69FB63AA86 /* HotkeyManager.swift in Sources */,
 				2193DF6CE474A9492312862F /* KeychainHelper.swift in Sources */,
@@ -248,6 +292,7 @@
 				D5112090BB4040284B60FA6F /* OrbView.swift in Sources */,
 				F9F89344E67F44C7F76AE4E4 /* Provider.swift in Sources */,
 				2AE694ECE14A72045E71E86F /* SettingsView.swift in Sources */,
+				C7A1615439A7A295A27C4573 /* SetupChecklistView.swift in Sources */,
 				43083DCB163A4919AD188BDE /* SpeechRecognitionService.swift in Sources */,
 				2BA3AA17C4FB92BF5EC4D845 /* ToolCallView.swift in Sources */,
 				495336A9EEB9D17690DEA9DE /* ToolConfirmationView.swift in Sources */,
